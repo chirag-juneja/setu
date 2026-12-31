@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/chirag-juneja/setu/bencode"
+	"github.com/chirag-juneja/setu/torrent"
 )
 
 func main() {
@@ -13,39 +13,15 @@ func main() {
 	if len(os.Args) > 1 {
 		path = os.Args[1]
 	}
-	file, err := os.Open(path)
+	torrentfile, err := torrent.Open(path)
 	if err != nil {
-		log.Fatalf("failed to open %s: %v", path, err)
+		log.Fatalf("failed to extract metainfo", err)
 	}
-	defer file.Close()
-
-	val, err := bencode.Decode(file)
-	if err != nil {
-		log.Fatalf("failed to decode bencode %v", err)
-	}
-
-	dict, ok := val.(map[string]any)
-	if !ok {
-		log.Fatalf("expected root dictionary, got %T", val)
-	}
-	fmt.Println("=== Torrent Metadata ===")
-	for k, v := range dict {
-		if k == "info" {
-			continue
-		}
-		fmt.Printf("%s: %v\n", k, v)
-	}
-
-	if info, ok := dict["info"].(map[string]any); ok {
-		fmt.Println("\n=== Info Dictionary ===")
-		for k, v := range info {
-			if k == "pieces" {
-				if p, ok := v.(string); ok {
-					fmt.Printf("pieces: <%d bytes, %d SHA-1 hashes>\n", len(p), len(p)/20)
-					continue
-				}
-			}
-			fmt.Printf("%s: %v\n", k, v)
-		}
-	}
+	fmt.Println("\n=== Torrent MetaInfo ===")
+	fmt.Println("Announce:", torrentfile.Announce)
+	fmt.Println("InfoHash:", torrentfile.InfoHash)
+	fmt.Println("Count of PieceHashes:", len(torrentfile.PieceHashes))
+	fmt.Println("PieceLength:", torrentfile.PieceLength)
+	fmt.Println("Length:", torrentfile.Length)
+	fmt.Println("Name:", torrentfile.Name)
 }
